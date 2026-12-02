@@ -53,6 +53,9 @@ button{font-family:inherit;cursor:pointer}
 .bars u{font-size:10px;color:var(--mu);text-decoration:none;margin-top:4px}.bars em{font-size:9px;color:var(--mu);font-style:normal}
 .b{width:100%;height:54px;font-size:16px;font-weight:700;border:0;border-radius:30px;margin-top:12px;background:#fff;color:var(--ink);box-shadow:var(--sh)}
 .b.g{background:var(--gr)}.b.d{color:var(--bad)}.b:active{transform:scale(.98)}
+.upbar{display:flex;gap:10px;margin:0 0 14px}
+.upbtn{flex:1;height:48px;border:0;border-radius:22px;font-size:14px;font-weight:700;background:#E3DCF3;color:#111827;box-shadow:0 6px 14px rgba(70,100,150,.14)}
+.upbtn.sec{background:#C9E6DF;color:#064E3B}
 nav{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -6px 20px rgba(0,0,0,.08);display:flex;justify-content:space-around;align-items:center;padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:5}
 nav button{background:none;border:0;color:#9A9AA6;font-size:11px;padding:6px 8px;min-width:60px;font-weight:600}
 nav button.on{color:var(--ink)}nav button b{display:block;font-size:21px}
@@ -109,6 +112,11 @@ nav button{min-width:0;flex:1;padding:6px 2px;font-size:10.5px}nav .plus{flex:0 
 
 <div class="main">
   <section id="v-home" class="on">
+    <div class="upbar">
+      <button type="button" class="upbtn" id="pickReceiptHome">📸 Upload Receipt</button>
+      <button type="button" class="upbtn sec" id="quickCashHome">💵 Cash Entry</button>
+    </div>
+    <input type="file" id="frHome" accept="image/*" hidden>
     <div class="sec"><h3>Payment type<small>tap to filter</small></h3></div>
     <div class="tl" id="tl"></div>
     <div class="sec"><h3>Recent</h3><button class="lk" data-v="list">See all ›</button></div>
@@ -138,7 +146,7 @@ nav button{min-width:0;flex:1;padding:6px 2px;font-size:10.5px}nav .plus{flex:0 
     <div class="card"><div class="lab">Shared receipts</div>
       <label style="margin-top:0">Type to use when the receipt does not say</label>
       <select id="stype" style="width:100%;padding:14px 16px;font-size:16px;border:0;border-radius:18px;background:#fff;box-shadow:0 6px 16px rgba(80,110,160,.14)"><option>G-Pay</option><option>PhonePe</option><option>UPI</option></select>
-      <div class="hint">Share a payment receipt to Fuel Tracker from your payment app. The amount is read on your phone, nothing is uploaded, and the entry is saved with today's date and the current rate.</div></div>
+      <div class="hint">Share a payment receipt to Fuel Tracker from your payment app (or tap 📸 Upload Receipt on Home). The amount is read on your phone, nothing is uploaded, and the entry is saved with today's date and the current rate.</div></div>
     <div class="card"><div class="lab">Bike</div><input id="bname" placeholder="Bike name, e.g. Pulsar 150"></div>
     <div class="card"><div class="lab">Backup</div>
       <button class="b g" id="bzip" style="margin-top:0">Export Backup File (.zip with bills)</button>
@@ -240,7 +248,6 @@ var $=function(i){return document.getElementById(i)};
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}return null}
 var seed=[["2026-10-19","G-Pay",543.80,5],["2026-10-27","G-Pay",217.52,2],["2026-11-02","G-Pay",217.52,2],["2026-11-10","G-Pay",217.52,2],["2026-11-13","G-Pay",217.52,2],["2026-11-16","Cash",326.28,3],["2026-11-17","Cash",217.52,2],["2026-11-23","Cash",217.52,2]].map(function(r,i){return{id:i+1,date:r[0],type:r[1],amt:r[2],rate:BASE,ltr:r[3]}});
 var state=(function(){try{var o=JSON.parse(ls(KEY));if(o&&o.entries&&o.rates)return o}catch(e){}return{entries:seed,rates:[{date:'2000-01-01',rate:BASE}]}})();
-/* integrity: an entry's rate is set once; only fill it in if missing (old data) */
 state.entries.forEach(function(r){if(!(r.rate>0))r.rate=r.ltr>0?Math.round(r.amt/r.ltr*100)/100:BASE});
 var now=new Date(),per={y:now.getFullYear(),m:now.getMonth(),all:false,t:''},editId=null,fRate=BASE,fType='Cash',lastDel=null,tm=null;
 function save(){ls(KEY,JSON.stringify(state))}
@@ -268,7 +275,7 @@ function render(){
   state.entries.filter(inP).forEach(function(r){by[r.type]+=r.amt;ct[r.type]++;tot+=r.amt;n++});
   $('tl').innerHTML='<div class="tile all'+(per.t?'':' s')+'" data-f="All"><div class="ti">∑</div><small>All types</small><b>'+money(tot)+'</b><small style="margin:4px 0 0">'+n+' entries</small></div>'
    +TYPES.map(function(t){return '<div class="tile'+(per.t===t?' s':'')+'" data-f="'+t+'" style="background:'+PS[t]+'"><div class="ti">'+TI[t]+'</div><small>'+t+'</small><b>'+money(by[t])+'</b><small style="margin:4px 0 0">'+ct[t]+' entries</small></div>'}).join('');
-  var empty='<div class="emp">No entries found. Tap + to add a fill-up.</div>';
+  var empty='<div class="emp">No entries found. Tap 📸 Upload Receipt or + to add a fill-up.</div>';
   $('recent').innerHTML=rs.length?rs.slice(0,5).map(card).join(''):empty;
   $('all').innerHTML=rs.length?rs.map(card).join(''):empty;
   $('lt').textContent=(per.t||'All')+' entries · '+(per.all?'All Time':MON[per.m]+' '+per.y);
@@ -293,7 +300,6 @@ $('nm').onclick=function(){per.all=false;per.m++;if(per.m>11){per.m=0;per.y++}re
 $('ml').onclick=function(){per.all=!per.all;render()};
 $('tl').onclick=function(e){var f=e.target.closest('[data-f]');if(!f)return;var t=f.getAttribute('data-f');per.t=(t==='All'||t===per.t)?'':t;render()};
 function toast(m,u){$('sm').textContent=m;$('undo').style.display=u?'block':'none';$('snack').style.display='flex';clearTimeout(tm);tm=setTimeout(function(){$('snack').style.display='none';lastDel=null},u?6000:2500)}
-/* entry form */
 function chips(){$('tc').innerHTML=TYPES.map(function(t){return '<button data-t="'+t+'" class="'+(t===fType?'s':'')+'">'+t+'</button>'}).join('');
   $('qc').innerHTML=QUICK.map(function(q){return '<button data-q="'+q+'">₹'+q+'</button>'}).join('')}
 $('tc').onclick=function(e){var t=e.target.getAttribute('data-t');if(t){fType=t;chips()}};
@@ -311,14 +317,16 @@ function openE(r){editId=r?r.id:null;fRate=r?r.rate:curRate();fType=r?r.type:(pe
   if(r)$('calc').textContent='Rate is locked for this entry.';else calc();
   $('ovE').classList.add('on')}
 function closeAll(){['ovE','ovR','ovS','ovD','ovV','ovRd','ovSv','ovCf'].forEach(function(i){$(i).classList.remove('on')})}
-$('add').onclick=function(){openE()};$('cx').onclick=closeAll;$('cr').onclick=closeAll;
+$('add').onclick=function(){openE()};
+$('quickCashHome').onclick=function(){openE();fType='Cash';chips();$('amt').focus()};
+$('cx').onclick=closeAll;$('cr').onclick=closeAll;
 $('save').onclick=function(){var a=parseFloat($('amt').value),d=$('date').value,o=parseInt($('odo').value,10),l=parseFloat($('ltr').value);
   if(!editId)fRate=parseFloat($('rt').value)||0;
   if(!d||isNaN(a)||a<=0){alert('Please enter the date and amount.');return}
   if(!(fRate>0)){alert('Please enter a valid rate.');return}
   if(isNaN(l)||l<=0)l=a/fRate;
   var was=editId;
-  if(was){state.entries.forEach(function(r){if(r.id===was){r.date=d;r.type=fType;r.amt=r2(a);r.ltr=r2(l);if(o>0)r.odo=o;else delete r.odo}})}  /* rate is never touched on edit */
+  if(was){state.entries.forEach(function(r){if(r.id===was){r.date=d;r.type=fType;r.amt=r2(a);r.ltr=r2(l);if(o>0)r.odo=o;else delete r.odo}})}
   else{var n={id:Date.now(),date:d,type:fType,amt:r2(a),rate:r2(fRate),ltr:r2(l)};if(o>0)n.odo=o;state.entries.push(n)}
   save();closeAll();
   per.all=false;per.y=+d.slice(0,4);per.m=+d.slice(5,7)-1;per.t='';
@@ -328,12 +336,10 @@ $('recent').onclick=onList;$('all').onclick=onList;
 $('del').onclick=function(){if(!editId)return;lastDel=state.entries.filter(function(r){return r.id===editId})[0];
   state.entries=state.entries.filter(function(r){return r.id!==editId});save();closeAll();render();toast('Entry deleted',true)};
 $('undo').onclick=function(){if(lastDel){state.entries.push(lastDel);lastDel=null;save();render()}$('snack').style.display='none'};
-/* rate update: appends to history; saved entries are never modified */
 function openR(){$('nr').value='';$('rn').textContent='Current rate: '+inr(curRate())+' / L. '+state.entries.length+' saved entries will stay unchanged.';$('ovR').classList.add('on')}
 $('rc').onclick=function(){show('set');openR()};$('ur').onclick=openR;
 $('sr').onclick=function(){var v=parseFloat($('nr').value);if(isNaN(v)||v<=0){alert('Please enter a valid rate.');return}
   state.rates.push({date:today(),rate:r2(v)});save();closeAll();render();toast('Rate updated: '+inr(v)+' / L')};
-/* data */
 function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function crc(b){var c,t=crc.t;if(!t){t=crc.t=[];for(var n=0;n<256;n++){c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(var i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
 function zip(files){var en=new TextEncoder(),P=[],C=[],off=0,i,sz=0;
@@ -389,28 +395,22 @@ $('cb').onclick=function(){var t=$('bk');t.value=JSON.stringify(state);t.select(
 $('rs').onclick=function(){try{var d=JSON.parse($('bk').value);if(!d||!Array.isArray(d.entries)||!Array.isArray(d.rates)||!d.rates.length)throw 0;
   if(confirm('This will replace the current data. Continue?')){d.services=d.services||[];state=d;save();render();toast('Backup restored')}}catch(e){alert('Invalid backup data.')}};
 
-/* image report (navy admin-table theme) */
 function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
 function reportCanvas(a,sub){
   var W=1080,F='Arial, Helvetica, sans-serif',RH=88,n=Math.max(a.length,1),TY=730,H=TY+n*RH+100+40+150,cv=document.createElement('canvas');
   cv.width=W;cv.height=H;var c=cv.getContext('2d'),A=0,L=0,NV='#0B2545',BL='#2F94F0',IN=84,RX=W-IN;
   a.forEach(function(e){A+=e.amt;L+=e.ltr});
   c.fillStyle='#E9EFF7';c.fillRect(0,0,W,H);c.fillStyle=NV;c.fillRect(0,0,W,340);
-  /* breadcrumb */
   c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#8FA3BF';c.font='bold 44px '+F;c.fillText('Fuel Tracker',48,118);
   var w1=c.measureText('Fuel Tracker').width;c.fillText('›',48+w1+22,118);c.fillStyle='#fff';c.fillText(sub,48+w1+68,118);
   c.textAlign='center';c.fillStyle='rgba(255,255,255,.14)';rr(c,W-330,66,282,66,33);c.fill();c.fillStyle='#fff';c.font='bold 30px '+F;c.fillText(inr(curRate())+' / L',W-189,109);
-  /* card */
   var CB=TY+n*RH+100+40;c.save();c.shadowColor='rgba(11,37,69,.18)';c.shadowBlur=30;c.shadowOffsetY=8;c.fillStyle='#fff';rr(c,36,210,W-72,CB-210,16);c.fill();c.restore();
-  /* tab */
   c.beginPath();c.arc(IN+24,282,24,0,7);c.fillStyle=BL;c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='bold 24px '+F;c.fillText(String(a.length),IN+24,291);
   c.textAlign='left';c.fillStyle='#14233B';c.font='bold 40px '+F;c.fillText('Entries',IN+64,296);var tw=c.measureText('Entries').width;
   c.fillStyle=BL;c.fillRect(IN,330,64+tw+16,5);c.fillStyle='#E6EAF0';c.fillRect(IN+64+tw+16,332,RX-(IN+64+tw+16),2);
   c.textAlign='right';c.fillStyle='#9AA5B5';c.font='28px '+F;c.fillText('Total litres  '+L.toFixed(2)+' L',RX,294);
-  /* total button */
   c.font='bold 36px '+F;var bt='Total   '+inr(A),bw=c.measureText(bt).width+80;
   c.fillStyle=BL;rr(c,IN,384,bw,92,8);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(bt,IN+40,442);
-  /* type pills */
   var cnt={},tot=0;TYPES.forEach(function(t){cnt[t]=0});state.entries.filter(inP).forEach(function(e){cnt[e.type]++;tot++});
   var segs=[['All',tot]].concat(TYPES.filter(function(t){return cnt[t]>0}).map(function(t){return[t,cnt[t]]})),fs=28,pw;
   do{c.font='bold '+fs+'px '+F;pw=0;segs.forEach(function(g){g.w=c.measureText(g[0]).width+c.measureText(String(g[1])).width+110;pw+=g.w});fs-=2}while(pw>RX-IN&&fs>16);
@@ -419,10 +419,8 @@ function reportCanvas(a,sub){
     c.fillStyle=sel?'#A9CDF0':'#D3E6F8';c.fillRect(px,py,w,84);if(i>0){c.fillStyle='#fff';c.fillRect(px,py+10,2,64)}
     c.fillStyle='#14315A';c.font='bold '+(fs+2)+'px '+F;c.textAlign='left';c.fillText(g[0],px+30,py+54);var gw=c.measureText(g[0]).width;
     var bwid=c.measureText(String(g[1])).width+30;c.fillStyle='#fff';rr(c,px+30+gw+16,py+22,bwid,40,20);c.fill();c.fillStyle='#14315A';c.textAlign='center';c.fillText(String(g[1]),px+30+gw+16+bwid/2,py+52);px+=w});c.restore();
-  /* link-style summary */
   c.textAlign='right';c.fillStyle=BL;c.font='30px '+F;var st=a.length+' entries  ·  Avg '+inr(L?A/L:0)+' / L',sw=c.measureText(st).width;
   c.fillText(st,RX,648);c.fillRect(RX-sw,655,sw,2);c.fillStyle='#8CC4F8';c.fillRect(RX-sw-46,624,26,34);c.fillStyle='#fff';c.fillRect(RX-sw-40,632,14,3);
-  /* table header */
   c.fillStyle='#8A93A0';c.font='22px '+F;c.textAlign='left';c.fillText('DATE',IN+10,TY-22);c.fillText('TRANSACTION TYPE',IN+222,TY-22);
   c.textAlign='right';c.fillText('AMOUNT (₹)',700,TY-22);c.fillText('RATE (₹/L)',860,TY-22);c.fillText('LITRES',RX-14,TY-22);
   if(!a.length){c.fillStyle='#9AA5B5';c.font='32px '+F;c.textAlign='center';c.fillText('No entries found',W/2,TY+56)}
@@ -440,7 +438,6 @@ function exportPng(){var a=rows().reverse(),sub=(per.all?'All Time':MON[per.m]+'
     if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Fuel Tracker'}).catch(function(){})}else dl(b,name)},'image/png')}
   catch(e){alert('Export failed.')}}
 document.querySelectorAll('.pngb').forEach(function(b){b.onclick=exportPng});
-/* ===== bike service tab ===== */
 state.services=state.services||[];
 var CATS=['Service','Oil change','Tyre','Chain','Brake','Battery','Parts','Insurance','Repair','Other'];
 var CI={'Service':['S','#E3DCF3'],'Oil change':['O','#E3DCF3'],'Tyre':['T','#C9E6DF'],'Chain':['C','#EEEAE2'],'Brake':['Br','#F4D9E4'],'Battery':['Ba','#C9E6DF'],'Parts':['P','#EEEAE2'],'Insurance':['I','#E3DCF3'],'Repair':['R','#F4D9E4'],'Other':['•','#E4E4EA']};
@@ -456,7 +453,7 @@ function curOdo(){var a=allOdos();return a.length?Math.max.apply(null,a):0}
 function scard(x){var c=CI[x.cat]||CI.Other;return '<div class="e" data-sid="'+x.id+'"><div class="av" style="background:'+c[1]+'">'+c[0]+'</div><div class="m"><b>'+esc(x.cat)+'</b><small>'+dmy(x.date)+' · '+esc(x.garage||x.desc||'No details')+'</small></div><div class="r"><b>'+money(x.amt)+'</b>'+((x.photos||[]).length?'<br><span class="bt">Bill</span>':'')+'</div></div>'}
 function renderBike(){
   var sv=state.services.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
-  var svt=0,bills=0,co=curOdo(),od=allOdos(),lo=od.length?Math.min.apply(null,od):0;  /* petrol amounts are never used here; petrol odometer is only used to know the current km */
+  var svt=0,bills=0,co=curOdo(),od=allOdos(),lo=od.length?Math.min.apply(null,od):0;
   sv.forEach(function(x){svt+=x.amt;bills+=(x.photos||[]).length});
   $('bh').textContent='Total service cost';
   $('bA').innerHTML=money(svt);$('bS').textContent=(state.bikeName||'My bike')+(co?' · '+co.toLocaleString('en-IN')+' km':'');
@@ -477,7 +474,6 @@ var _render=render;render=function(){_render();renderBike()};
 $('cf').onclick=function(e){var c=e.target.getAttribute('data-c');if(c){svcCat=c==='All'?'':c;renderBike()}};
 $('slist').onclick=function(e){var c=e.target.closest('.e');if(c)openD(+c.getAttribute('data-sid'))};
 $('add').onclick=function(){view==='bike'?openS():openE()};
-/* add / edit service */
 function sCh(){$('scc').innerHTML=CATS.map(function(c){return '<button data-c="'+c+'" class="'+(c===sCat?'s':'')+'">'+c+'</button>'}).join('')}
 $('scc').onclick=function(e){var c=e.target.getAttribute('data-c');if(c){sCat=c;sCh()}};
 function thumbs(){$('sph').innerHTML=pend.map(function(p,i){return '<div class="th"><img src="'+p.url+'" alt="Bill photo"><button type="button" data-x="'+i+'">×</button></div>'}).join('')}
@@ -508,7 +504,6 @@ $('ssave').onclick=function(){var d=$('sdate').value,a=parseFloat($('samt').valu
 function delSvc(id){var x=svc(id);if(!x)return;if(!confirm('Delete this service and its bill photos? This cannot be undone.'))return;
   (x.photos||[]).forEach(bDel);state.services=state.services.filter(function(r){return r.id!==id});save();closeAll();render();toast('Service deleted')}
 $('sdel').onclick=function(){delSvc(sId)};
-/* detail */
 function dr(k,v){return '<div class="dr"><span>'+k+'</span><span>'+v+'</span></div>'}
 function openD(id){var x=svc(id);if(!x)return;dId=id;$('dh').textContent=x.cat;$('dam').innerHTML=money(x.amt);
   var nx=[];if(x.nextKm)nx.push(x.nextKm.toLocaleString('en-IN')+' km');if(x.nextDate)nx.push(dmy(x.nextDate));
@@ -522,7 +517,6 @@ $('dshare').onclick=function(){var x=svc(dId);if(!x||!(x.photos||[]).length)retu
   bGet(x.photos[0]).then(function(by){var name='Bill-'+x.cat.replace(/\s+/g,'-')+'-'+x.date+'.jpg',f=new File([by],name,{type:'image/jpeg'});
     if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:x.cat+' bill'}).catch(function(){});else dl(f,name)}).catch(function(){alert('Bill photo not found.')})};
 $('bname').oninput=function(){state.bikeName=this.value;save();renderBike()};
-/* backup file */
 function unzip(buf){var u=new Uint8Array(buf),d=new DataView(buf),i=u.length-22;while(i>=0&&d.getUint32(i,true)!==0x06054b50)i--;if(i<0)throw 0;
   var n=d.getUint16(i+10,true),p=d.getUint32(i+16,true),o={},de=new TextDecoder();
   for(var k=0;k<n;k++){var cs=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),el=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),lo=d.getUint32(p+42,true),nm=de.decode(u.subarray(p+46,p+46+nl));
@@ -538,7 +532,7 @@ $('fz').onchange=function(){var f=this.files[0];this.value='';if(!f)return;
     return Promise.all(Object.keys(o).filter(function(n){return n.indexOf('photos/')===0}).map(function(n){return bPut(n.slice(7).replace(/\.jpg$/,''),o[n])})).then(function(){state=d;save();render();toast('Backup restored')})
   }).catch(function(){alert('Invalid backup file.')})};
 $('bname').value=state.bikeName||'';
-/* ===== share a payment receipt -> auto save ===== */
+
 function med(a){a=a.slice().sort((x,y)=>x-y);return a[Math.floor(a.length/2)]}
 function rupeeBars(g,W,b){var x0=Math.max(0,b.x0),x1=Math.min(W-1,b.x1),y0=Math.max(0,b.y0),y1=b.y1,w=x1-x0+1,h=y1-y0+1;if(w<8||h<12)return false;
   var mn=255,mx=0,x,y,v;for(y=0;y<h;y++)for(x=0;x<w;x++){v=g[(y0+y)*W+x0+x];if(v<mn)mn=v;if(v>mx)mx=v}
@@ -557,7 +551,6 @@ function parseAmount(words,g,W){
     if(ratio<1.35&&rupeeBars(g,W,first.bbox)){num=num.replace(/^\d/,'');flag='stripped'}}
   var v=parseFloat(num.replace(/,/g,''));if(!(v>=1&&v<=100000))return null;return{amt:v,flag:flag,raw:top.m[2],h:top.h,word:top.w,firstBox:sy.length?sy[0].bbox:null}}
 
-
 state.shareType=state.shareType||'G-Pay';
 function loadScript(src){return new Promise(function(res,rej){if(window.Tesseract)return res();var e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)})}
 var _tw=null,_prog=null;
@@ -568,10 +561,21 @@ function prepImg(blob){return new Promise(function(res,rej){var im=new Image(),u
 function cropC(P,b,skip){var pad=14,x0=Math.max(0,b.x0-pad+(skip||0)),y0=Math.max(0,b.y0-pad),x1=Math.min(P.w,b.x1+pad),y1=b.y1+pad,w=x1-x0,h=y1-y0,S=2.2,c=document.createElement('canvas');c.width=Math.round(w*S)+60;c.height=Math.round(h*S)+60;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(P.c,x0,y0,w,h,30,30,Math.round(w*S),Math.round(h*S));return c}
 function detType(t){t=(t||'').toLowerCase();var a=t.search(/google\s*pay|gpay|g\s*pay/),b=t.search(/phone\s*pe|phonepe/);if(a>=0&&(b<0||a<b))return 'G-Pay';if(b>=0)return 'PhonePe';return state.shareType||'G-Pay'}
 function fromText(t){var m=(t||'').match(/(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)/i);if(!m)return null;var a=parseFloat(m[1].replace(/,/g,''));return a>=1&&a<=100000?{amt:a,ok:true,type:detType(t)}:null}
-async function readReceipt(blob){var P=await prepImg(blob),W=await getTW();
+function fromFilename(name){
+  var s=(name||'').replace(/[_-]+/g,' ');
+  var t=detType(s);
+  var m=s.match(/(?:₹|rs\.?|inr)?\s*(\d{2,5}(?:\.\d{1,2})?)/i);
+  if(!m)return {type:t};
+  var a=parseFloat(m[1]);
+  return (a>=1&&a<=100000)?{amt:a,ok:false,type:t}:{type:t};
+}
+async function readReceipt(blob,fileName){
+  var P=await prepImg(blob),W=await getTW();
   await W.setParameters({tessedit_pageseg_mode:'11',tessedit_char_whitelist:''});
   var r=await W.recognize(P.c,{},{blocks:true}),ws=[];(r.data.blocks||[]).forEach(function(b){b.paragraphs.forEach(function(p){p.lines.forEach(function(l){l.words.forEach(function(x){ws.push(x)})})})});
-  var res=parseAmount(ws,P.g,P.w),out={type:detType(r.data.text)};if(!res)return out;out.amt=res.amt;out.ok=false;
+  var res=parseAmount(ws,P.g,P.w),out={type:detType(r.data.text+' '+(fileName||''))};
+  if(!res){var fn=fromFilename(fileName);if(fn.amt)return fn;return out}
+  out.amt=res.amt;out.ok=false;
   try{var skip=res.flag==='stripped'&&res.firstBox?res.firstBox.x1-res.word.bbox.x0+2:0;
     await W.setParameters({tessedit_pageseg_mode:'7',tessedit_char_whitelist:'0123456789.,'});
     var v=await W.recognize(cropC(P,res.word.bbox,skip)),vs=parseFloat((v.data.text||'').replace(/[^\d.]/g,''));
@@ -604,14 +608,45 @@ async function handleShared(){
   var c=await caches.open('share'),fr=await c.match('file'),tr=await c.match('text'),text=tr?await tr.text():'';await caches.delete('share');
   var res=fromText(text);
   if(!res&&fr){var blob=await fr.blob();$('rdt').textContent='Reading receipt…';$('ovRd').classList.add('on');_prog=function(m){$('rdt').textContent='Reading receipt… '+Math.round(m.progress*100)+'%'};
-    try{res=await readReceipt(blob)}catch(e){res=null}_prog=null;$('ovRd').classList.remove('on')}
+    try{res=await readReceipt(blob,'')}catch(e){res=null}_prog=null;$('ovRd').classList.remove('on')}
   decide(res)}
-/* manual: fill the add form from a receipt screenshot */
+
+async function processUploadedReceipt(f){
+  if(!f)return;
+  var fn=fromFilename(f.name);
+  $('rdt').textContent='Reading receipt…';$('ovRd').classList.add('on');
+  _prog=function(m){$('rdt').textContent='Reading receipt… '+Math.round(m.progress*100)+'%'};
+  var res=null;
+  try{res=await readReceipt(f,f.name)}catch(e){res=fn.amt?fn:{type:fn.type}}
+  _prog=null;$('ovRd').classList.remove('on');
+  if(res&&res.amt>0){
+    if(res.ok&&res.amt<=limitAmt()){
+      if(isDup(res.amt,res.type||state.shareType)){
+        showConfirm([res.amt],res.type||state.shareType,'Already saved?','You saved '+inr(res.amt)+' ('+(res.type||state.shareType)+') less than 2 minutes ago.',true);
+      }else{
+        saveShared(res.amt,res.type||state.shareType);
+      }
+    }else{
+      var c=[res.amt];if(res.alt&&Math.abs(res.alt-res.amt)>.001)c.push(res.alt);
+      showConfirm(c,res.type||state.shareType,'Confirm receipt amount','Tap the amount below to save:');
+    }
+  }else{
+    openE();
+    fType=(res&&res.type)||state.shareType||'G-Pay';
+    chips();
+    $('calc').textContent='Receipt uploaded ('+(f.name||'image')+'). Type amount to auto-calculate litres.';
+    $('amt').focus();
+  }
+}
+
+$('pickReceiptHome').onclick=function(){$('frHome').click()};
+$('frHome').onchange=function(){var f=this.files[0];this.value='';processUploadedReceipt(f)};
+
 var _openE=openE;openE=function(r){_openE(r);$('frb').style.display=r?'none':'block'};
 $('frb').onclick=function(){$('fr').click()};
 $('fr').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;$('calc').textContent='Reading receipt…';
-  try{var r=await readReceipt(f);if(r.amt>0){$('amt').value=r.amt;fType=r.type||fType;chips();calc();if(!r.ok)$('calc').textContent+='  ·  Please double-check the amount'}else $('calc').textContent='Could not read the amount. Please type it.'}
-  catch(e){$('calc').textContent='Receipt reader is not available here. Please type the amount.'}};
+  try{var r=await readReceipt(f,f.name);if(r.amt>0){$('amt').value=r.amt;fType=r.type||fType;chips();calc();if(!r.ok)$('calc').textContent+='  ·  Please double-check the amount'}else $('calc').textContent='Could not read the amount. Please type it.'}
+  catch(e){var fn=fromFilename(f.name);if(fn.amt){$('amt').value=fn.amt;fType=fn.type||fType;chips();calc()}else $('calc').textContent='Receipt reader is not available here. Please type the amount.'}};
 $('stype').value=state.shareType||'G-Pay';$('stype').onchange=function(){state.shareType=this.value;save()};
 show('home');render();
 if(/[?&]shared=1/.test(location.search))handleShared();
