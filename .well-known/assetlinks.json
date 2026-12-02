@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.fueltracker.app",
+    "sha256_cert_fingerprints": ["31:F4:1B:2D:1C:AD:FF:35:92:EF:75:65:38:1E:59:DE:24:19:DB:AF:55:ED:91:6B:B6:D0:94:77:5A:59:3C:F4"]
+  }
+}]
