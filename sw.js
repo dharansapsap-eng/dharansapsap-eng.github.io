@@ -1,4 +1,4 @@
-var CACHE='fuel-tracker-v9';
+var CACHE='fuel-tracker-v8';
 var FILES=['./','./index.html','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/icon-maskable-512.png'];
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){return c.addAll(FILES)}).then(function(){return self.skipWaiting()}));
