@@ -4,8 +4,8 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0C0C0E",
-  "theme_color": "#0C0C0E",
+  "background_color": "#141B40",
+  "theme_color": "#141B40",
   "icons": [
     {
       "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='44' fill='%230C0C0E'/%3E%3Ctext x='96' y='122' font-size='96' text-anchor='middle' fill='%233DDC97' font-family='sans-serif'%3E%E2%9B%BD%3C/text%3E%3C/svg%3E",
