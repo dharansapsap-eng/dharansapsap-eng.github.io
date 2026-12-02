@@ -5,13 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0C0C0E">
 <title>Fuel Tracker</title>
-<link rel="manifest" href="manifest.json">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Fuel Tracker">
-
 <style>
 :root{--ink:#0C0C0E;--mu:#7A7A86;--lav:#E3DCF3;--mint:#C9E6DF;--beige:#EEEAE2;--gr:#3DDC97;--bad:#D93B3B;--sh:0 10px 22px rgba(70,100,150,.22);box-sizing:border-box;color-scheme:light}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,6 +86,9 @@ nav button{min-width:0;flex:1;padding:6px 2px;font-size:10.5px}nav .plus{flex:0 
 .dph{display:flex;gap:8px;overflow-x:auto;margin:8px 0}.dph img{height:210px;border-radius:18px;cursor:pointer;flex:0 0 auto;max-width:100%}
 .dr{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #D4DEEC;font-size:14px}.dr span:first-child{color:#5E6B80}.dr span:last-child{text-align:right}
 #ovV{background:#000;align-items:center;overflow:auto}#ovV img{width:100%;max-height:100%;object-fit:contain}
+.ssbox{background:rgba(255,255,255,.75);border-radius:20px;padding:12px;margin-top:10px}
+.ssbox img{max-width:100%;max-height:170px;border-radius:14px;display:block;margin:8px auto 0}
+.stxt{font-size:12px;color:#334155;background:#fff;border-radius:12px;padding:10px;margin-top:8px;word-break:break-word;max-height:110px;overflow:auto}
 </style>
 </head>
 <body>
@@ -162,12 +158,40 @@ nav button{min-width:0;flex:1;padding:6px 2px;font-size:10.5px}nav .plus{flex:0 
   <label>Transaction Type</label><div class="ch" id="tc"></div>
   <label>Amount (₹)</label><input type="number" id="amt" inputmode="decimal" step="0.01" placeholder="500">
   <div class="ch" style="margin-top:10px" id="qc"></div>
-  <div class="two"><div><label id="rl">Rate (₹ / L)</label><input id="rt" type="number" inputmode="decimal" step="0.01"></div><div><label>Litres (auto)</label><input type="number" id="ltr" inputmode="decimal" step="0.01"></div></div>
+  <div class="two"><div><label id="rl">Rate (₹ / L)</label><input id="rt" type="number" inputmode="decimal" step="0.01"></div><div><label>Litres (auto)</label><input id="ltr" inputmode="decimal" step="0.01"></div></div>
   <div class="calc" id="calc"></div>
   <label>Odometer (km) – optional</label><input type="number" id="odo" inputmode="numeric" placeholder="12450">
   <button class="b g" id="save">Save Entry</button>
   <button class="b" id="cx">Cancel</button>
   <button class="b d" id="del" style="display:none">Delete Entry</button>
+</div></div>
+
+<!-- G-Pay / PhonePe Receipt & Screenshot Auto-Save Modal -->
+<div class="ov" id="ovSS"><div class="sheet">
+  <h2 id="ssh">G-Pay / PhonePe Auto Entry</h2>
+  <div class="hint" id="ssHint" style="margin-top:4px">Upload receipt screenshot or paste/share receipt details to auto-save entry. Cash stays manual.</div>
+  <input type="file" id="fss" accept="image/*" hidden>
+  <button class="b g" id="pickSs" type="button">Upload / Choose Receipt Screenshot</button>
+  <div class="ssbox" id="ssPreviewWrap" style="display:none">
+    <div class="lab" style="margin-bottom:4px">Screenshot Preview</div>
+    <img id="ssImg" alt="Receipt screenshot">
+    <div class="stxt" id="ssScanStatus">Scanning screenshot...</div>
+  </div>
+  <label>Detected / Receipt Text (optional paste)</label>
+  <textarea id="ssText" placeholder="Paste G-Pay / PhonePe receipt text if needed (e.g. Paid ₹500 to bunk on 02 Dec 2026 via G-Pay)"></textarea>
+  <div class="two">
+    <div><label>Date</label><input type="date" id="ssDate"></div>
+    <div><label>Payment App</label>
+      <div class="ch" id="ssTypeCh" style="margin-top:2px">
+        <button type="button" data-pt="G-Pay" class="s">G-Pay</button>
+        <button type="button" data-pt="PhonePe">PhonePe</button>
+      </div>
+    </div>
+  </div>
+  <label>Amount (₹)</label><input type="number" id="ssAmt" inputmode="decimal" step="0.01" placeholder="Enter or auto-read amount (e.g. 500)">
+  <div class="calc" id="ssCalc">Rate: ₹0.00 / L · Litres: 0.00 L</div>
+  <button class="b g" id="ssAutoSave" type="button">Auto-Save Entry</button>
+  <button class="b" id="ssCancel" type="button">Cancel</button>
 </div></div>
 
 <div class="ov" id="ovR"><div class="sheet">
@@ -285,15 +309,32 @@ function openE(r){editId=r?r.id:null;fRate=r?r.rate:curRate();fType=r?r.type:(pe
   $('del').style.display=r?'block':'none';chips();
   if(r)$('calc').textContent='Rate is locked for this entry.';else calc();
   $('ovE').classList.add('on')}
-function closeAll(){['ovE','ovR','ovS','ovD','ovV'].forEach(function(i){$(i).classList.remove('on')})}
-$('add').onclick=function(){openE()};$('cx').onclick=closeAll;$('cr').onclick=closeAll;
+function closeAll(){['ovE','ovR','ovS','ovD','ovV','ovSS'].forEach(function(i){$(i).classList.remove('on')})}
+$('add').onclick=function(){if(view==='bike'){openS();return}openE()};
+$('cx').onclick=closeAll;$('cr').onclick=closeAll;
+
+function commitFuelEntry(opts){
+  var d=opts.date||today(), t=TYPES.indexOf(opts.type)>=0?opts.type:'G-Pay', a=parseFloat(opts.amt), rt=parseFloat(opts.rate)>0?parseFloat(opts.rate):curRate(), o=parseInt(opts.odo,10);
+  if(!d||isNaN(a)||a<=0)return false;
+  var l=parseFloat(opts.ltr);
+  if(isNaN(l)||l<=0)l=a/rt;
+  var n={id:Date.now()+Math.floor(Math.random()*99),date:d,type:t,amt:r2(a),rate:r2(rt),ltr:r2(l)};
+  if(o>0)n.odo=o;
+  state.entries.push(n);
+  save();
+  per.all=false;per.y=+d.slice(0,4);per.m=+d.slice(5,7)-1;per.t='';
+  show('list');render();
+  toast(opts.toastMsg||('Saved '+t+' entry: '+inr(n.amt)));
+  return true;
+}
+
 $('save').onclick=function(){var a=parseFloat($('amt').value),d=$('date').value,o=parseInt($('odo').value,10),l=parseFloat($('ltr').value);
   if(!editId)fRate=parseFloat($('rt').value)||0;
   if(!d||isNaN(a)||a<=0){alert('Please enter the date and amount.');return}
   if(!(fRate>0)){alert('Please enter a valid rate.');return}
   if(isNaN(l)||l<=0)l=a/fRate;
   var was=editId;
-  if(was){state.entries.forEach(function(r){if(r.id===was){r.date=d;r.type=fType;r.amt=r2(a);r.ltr=r2(l);if(o>0)r.odo=o;else delete r.odo}})}  /* rate is never touched on edit */
+  if(was){state.entries.forEach(function(r){if(r.id===was){r.date=d;r.type=fType;r.amt=r2(a);r.ltr=r2(l);if(o>0)r.odo=o;else delete r.odo}})}
   else{var n={id:Date.now(),date:d,type:fType,amt:r2(a),rate:r2(fRate),ltr:r2(l)};if(o>0)n.odo=o;state.entries.push(n)}
   save();closeAll();
   per.all=false;per.y=+d.slice(0,4);per.m=+d.slice(5,7)-1;per.t='';
@@ -303,6 +344,175 @@ $('recent').onclick=onList;$('all').onclick=onList;
 $('del').onclick=function(){if(!editId)return;lastDel=state.entries.filter(function(r){return r.id===editId})[0];
   state.entries=state.entries.filter(function(r){return r.id!==editId});save();closeAll();render();toast('Entry deleted',true)};
 $('undo').onclick=function(){if(lastDel){state.entries.push(lastDel);lastDel=null;save();render()}$('snack').style.display='none'};
+
+/* ===== G-Pay / PhonePe Receipt Share & Screenshot Auto-Save ===== */
+var ssApp='G-Pay', ssAutoReady=false;
+var MONTHS_MAP={jan:0,january:0,feb:1,february:1,mar:2,march:2,apr:3,april:3,may:4,jun:5,june:5,jul:6,july:6,aug:7,august:7,sep:8,sept:8,september:8,oct:9,october:9,nov:10,november:10,dec:11,december:11};
+function setSsApp(t){ssApp=(t==='PhonePe')?'PhonePe':'G-Pay';
+  Array.prototype.forEach.call($('ssTypeCh').querySelectorAll('button'),function(b){b.classList.toggle('s',b.getAttribute('data-pt')===ssApp)})}
+$('ssTypeCh').onclick=function(e){var b=e.target.closest('button[data-pt]');if(b)setSsApp(b.getAttribute('data-pt'))};
+function updateSsCalc(){var a=parseFloat($('ssAmt').value),rt=curRate();
+  if(!isNaN(a)&&a>0&&rt>0)$('ssCalc').textContent='Rate: '+inr(rt)+' / L · Litres: '+r2(a/rt).toFixed(2)+' L · Type: '+ssApp;
+  else $('ssCalc').textContent='Rate: '+inr(rt)+' / L · Type: '+ssApp}
+$('ssAmt').oninput=updateSsCalc;
+
+function parseDateFromText(txt){
+  if(!txt)return null;
+  var m1=txt.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if(m1){var dd=+m1[1],mm=+m1[2],yy=+m1[3];if(mm>=1&&mm<=12&&dd>=1&&dd<=31)return yy+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0')}
+  var m2=txt.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+  if(m2){var yy2=+m2[1],mm2=+m2[2],dd2=+m2[3];if(mm2>=1&&mm2<=12&&dd2>=1&&dd2<=31)return yy2+'-'+String(mm2).padStart(2,'0')+'-'+String(dd2).padStart(2,'0')}
+  var m3=txt.match(/(\d{1,2})\s+(jan|january|feb|february|mar|march|apr|april|may|jun|june|jul|july|aug|august|sep|sept|september|oct|october|nov|november|dec|december)[a-z]*[\s,]+(\d{4})/i);
+  if(m3){var dd3=+m3[1],mm3=MONTHS_MAP[m3[2].toLowerCase()],yy3=+m3[3];if(mm3!==undefined&&dd3>=1&&dd3<=31)return yy3+'-'+String(mm3+1).padStart(2,'0')+'-'+String(dd3).padStart(2,'0')}
+  return null;
+}
+
+function parseAmountFromText(txt){
+  if(!txt)return null;
+  var patterns=[
+    /(?:₹|rs\.?|inr)\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i,
+    /(?:paid|sent|debited|amount|total)\s*(?:of\s*)?(?:₹|rs\.?|inr)?\s*([0-9]{1,3}(?:,[0-9]{2,3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i,
+    /([0-9]{1,3}(?:,[0-9]{2,3})*\.[0-9]{2})/
+  ];
+  for(var i=0;i<patterns.length;i++){
+    var m=txt.match(patterns[i]);
+    if(m&&m[1]){var val=parseFloat(m[1].replace(/,/g,''));if(!isNaN(val)&&val>0&&val<500000)return val}
+  }
+  return null;
+}
+
+function parseReceiptInfo(txt, fileName){
+  var combined=((txt||'')+' '+(fileName||'')).trim();
+  var lower=combined.toLowerCase();
+  var app='G-Pay';
+  if(lower.indexOf('phonepe')>=0||lower.indexOf('phone pe')>=0)app='PhonePe';
+  else if(lower.indexOf('gpay')>=0||lower.indexOf('g-pay')>=0||lower.indexOf('google pay')>=0)app='G-Pay';
+  var dt=parseDateFromText(combined)||today();
+  var amt=parseAmountFromText(txt)||parseAmountFromText(fileName)||null;
+  return {app:app,date:dt,amt:amt};
+}
+
+function openSsModal(opts){
+  opts=opts||{};
+  ssAutoReady=!!opts.autoSave;
+  $('ssh').textContent=opts.title||'G-Pay / PhonePe Auto Entry';
+  $('ssHint').textContent=opts.hint||'Upload receipt screenshot or share/paste receipt to auto-save entry. Cash stays manual.';
+  $('ssDate').value=opts.date||today();
+  setSsApp(opts.app||'G-Pay');
+  $('ssAmt').value=opts.amt||'';
+  $('ssText').value=opts.text||'';
+  if(opts.imageUrl){
+    $('ssPreviewWrap').style.display='block';
+    $('ssImg').src=opts.imageUrl;
+    $('ssScanStatus').textContent=opts.scanStatus||'Screenshot loaded.';
+  }else{
+    $('ssPreviewWrap').style.display='none';
+    $('ssImg').removeAttribute('src');
+    $('ssScanStatus').textContent='';
+  }
+  updateSsCalc();
+  $('ovSS').classList.add('on');
+}
+
+function runOcrIfAvailable(fileOrBlob){
+  var hasNativeOcr=typeof window.TextDetector==='function';
+  if(!hasNativeOcr)return Promise.resolve('');
+  return createImageBitmap(fileOrBlob).then(function(bmp){
+    var det=new window.TextDetector();
+    return det.detect(bmp);
+  }).then(function(blocks){
+    return (blocks||[]).map(function(b){return b.rawValue||''}).join(' ').trim();
+  }).catch(function(){return ''});
+}
+
+function handleScreenshotFile(file, autoSaveWhenFound){
+  if(!file)return;
+  var url=URL.createObjectURL(file);
+  var info=parseReceiptInfo('', file.name||'');
+  openSsModal({
+    title:'Screenshot Auto Entry',
+    hint:'Reading receipt screenshot... Auto-saves when amount is detected.',
+    date:info.date,
+    app:info.app,
+    amt:info.amt||'',
+    text:'',
+    imageUrl:url,
+    scanStatus:'Scanning screenshot text...',
+    autoSave:autoSaveWhenFound
+  });
+  runOcrIfAvailable(file).then(function(ocrText){
+    var parsed=parseReceiptInfo(ocrText, file.name||'');
+    if(ocrText)$('ssText').value=ocrText;
+    setSsApp(parsed.app);
+    $('ssDate').value=parsed.date;
+    if(parsed.amt){$('ssAmt').value=parsed.amt}
+    updateSsCalc();
+    var finalAmt=parseFloat($('ssAmt').value);
+    if(!isNaN(finalAmt)&&finalAmt>0){
+      $('ssScanStatus').textContent='Detected: '+parsed.app+' · ₹'+finalAmt+' · '+dmy(parsed.date);
+      if(autoSaveWhenFound){
+        closeAll();
+        commitFuelEntry({date:$('ssDate').value,type:ssApp,amt:finalAmt,rate:curRate(),toastMsg:'Auto-saved '+ssApp+' ₹'+finalAmt.toFixed(2)});
+      }
+    }else{
+      $('ssScanStatus').textContent=ocrText?'Text read, please confirm amount below.':'Screenshot ready — enter amount (₹) below to auto-save.';
+      $('ssAmt').focus();
+    }
+  });
+}
+
+$('pickSs').onclick=function(){$('fss').click()};
+$('fss').onchange=function(){var f=this.files&&this.files[0];this.value='';if(f)handleScreenshotFile(f,true)};
+$('ssText').oninput=function(){
+  var info=parseReceiptInfo($('ssText').value,'');
+  setSsApp(info.app);
+  if(info.date)$('ssDate').value=info.date;
+  if(info.amt&&!$('ssAmt').value)$('ssAmt').value=info.amt;
+  updateSsCalc();
+};
+$('ssAutoSave').onclick=function(){
+  var a=parseFloat($('ssAmt').value),d=$('ssDate').value||today();
+  if(isNaN(a)||a<=0){alert('Please enter or select the receipt amount (₹).');$('ssAmt').focus();return}
+  closeAll();
+  commitFuelEntry({date:d,type:ssApp,amt:a,rate:curRate(),toastMsg:'Auto-saved '+ssApp+' entry: '+inr(a)});
+};
+$('ssCancel').onclick=closeAll;
+
+function handleSharedOrQueryPayload(){
+  try{
+    var q=new URLSearchParams(window.location.search);
+    var qAmt=q.get('amt')||q.get('amount'), qType=q.get('type')||q.get('app'), qDate=q.get('date'), qText=q.get('text')||q.get('title')||q.get('url')||'';
+    var sharedFiles=(window.__SHARED_FILES__&&window.__SHARED_FILES__.length)?window.__SHARED_FILES__:null;
+    if(sharedFiles&&sharedFiles.length){
+      window.__SHARED_FILES__=null;
+      handleScreenshotFile(sharedFiles[0],true);
+      return;
+    }
+    if(qText||qAmt||qType||qDate){
+      var parsed=parseReceiptInfo(qText,'');
+      var finalApp=(qType&&(qType.toLowerCase().indexOf('phone')>=0))?'PhonePe':((qType&&(qType.toLowerCase().indexOf('g')>=0))?'G-Pay':parsed.app);
+      var finalDate=qDate||parsed.date||today();
+      var finalAmt=parseFloat(qAmt)||parsed.amt;
+      if(finalAmt&&finalAmt>0){
+        commitFuelEntry({date:finalDate,type:finalApp,amt:finalAmt,rate:curRate(),toastMsg:'Auto-saved from share: '+finalApp+' '+inr(finalAmt)});
+      }else{
+        openSsModal({
+          title:'Shared Receipt Auto Entry',
+          hint:'Receipt shared with Fuel Tracker. Confirm amount to auto-save.',
+          date:finalDate,
+          app:finalApp,
+          amt:'',
+          text:qText,
+          autoSave:true
+        });
+      }
+      if(window.history&&window.history.replaceState){
+        window.history.replaceState({},document.title,window.location.pathname);
+      }
+    }
+  }catch(e){}
+}
+
 /* rate update: appends to history; saved entries are never modified */
 function openR(){$('nr').value='';$('rn').textContent='Current rate: '+inr(curRate())+' / L. '+state.entries.length+' saved entries will stay unchanged.';$('ovR').classList.add('on')}
 $('rc').onclick=function(){show('set');openR()};$('ur').onclick=openR;
@@ -323,7 +533,8 @@ function zip(files){var en=new TextEncoder(),P=[],C=[],off=0,i,sz=0;
   var out=new Uint8Array(sz),o=0;all.forEach(function(x){out.set(x,o);o+=x.length});return out}
 function xf(n,f,l,b,h){return '<xf numFmtId="'+n+'" fontId="'+f+'" fillId="'+l+'" borderId="'+b+'" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="'+h+'" vertical="center"/></xf>'}
 function xl(a,title){
-  var XM='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  var XM='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+',NS='xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
   var fills=['FF0B1F4B','FFDCFCE7','FFDBEAFE','FFFFEDD5','FFEDE9FE','FFE2E8F0','FFC7D7F5'].map(function(c){return '<fill><patternFill patternType="solid"><fgColor rgb="'+c+'"/><bgColor indexed="64"/></patternFill></fill>'}).join('');
   var bd='<color rgb="FFCBD5E1"/>',tb='<border><left style="thin">'+bd+'</left><right style="thin">'+bd+'</right><top style="thin">'+bd+'</top><bottom style="thin">'+bd+'</bottom><diagonal/></border>';
   var xfs=[xf(0,0,0,0,'left'),xf(0,3,2,0,'left'),xf(0,1,2,1,'center'),xf(164,0,0,1,'center'),xf(0,0,0,1,'left'),xf(165,0,0,1,'right'),xf(166,0,0,1,'right'),xf(1,0,0,1,'right')];
@@ -359,7 +570,8 @@ $('xls').onclick=function(){var t='FUEL TRACKER – '+(per.all?'All Time':MON[pe
 $('csv').onclick=function(){var a=rows().reverse(),A=0,L=0,o=['Date,Transaction Type,Amount (Rs),Rate (Rs/L),Litres,Odometer (km)'];
   a.forEach(function(r){A+=r.amt;L+=r.ltr;o.push(dmy(r.date)+','+r.type+','+r.amt.toFixed(2)+','+r.rate.toFixed(2)+','+r.ltr.toFixed(2)+','+(r.odo||''))});
   o.push('Total,,'+A.toFixed(2)+',,'+L.toFixed(2)+',');
-  dl(new Blob(['\ufeff'+o.join('\r\n')],{type:'text/csv;charset=utf-8'}),'Fuel-Tracker-'+perName()+'.csv')};
+  dl(new Blob(['﻿'+o.join('
+')],{type:'text/csv;charset=utf-8'}),'Fuel-Tracker-'+perName()+'.csv')};
 $('cb').onclick=function(){var t=$('bk');t.value=JSON.stringify(state);t.select();try{navigator.clipboard.writeText(t.value)}catch(e){document.execCommand('copy')}toast('Backup copied')};
 $('rs').onclick=function(){try{var d=JSON.parse($('bk').value);if(!d||!Array.isArray(d.entries)||!Array.isArray(d.rates)||!d.rates.length)throw 0;
   if(confirm('This will replace the current data. Continue?')){d.services=d.services||[];state=d;save();render();toast('Backup restored')}}catch(e){alert('Invalid backup data.')}};
@@ -371,21 +583,16 @@ function reportCanvas(a,sub){
   cv.width=W;cv.height=H;var c=cv.getContext('2d'),A=0,L=0,NV='#0B2545',BL='#2F94F0',IN=84,RX=W-IN;
   a.forEach(function(e){A+=e.amt;L+=e.ltr});
   c.fillStyle='#E9EFF7';c.fillRect(0,0,W,H);c.fillStyle=NV;c.fillRect(0,0,W,340);
-  /* breadcrumb */
   c.textBaseline='alphabetic';c.textAlign='left';c.fillStyle='#8FA3BF';c.font='bold 44px '+F;c.fillText('Fuel Tracker',48,118);
   var w1=c.measureText('Fuel Tracker').width;c.fillText('›',48+w1+22,118);c.fillStyle='#fff';c.fillText(sub,48+w1+68,118);
   c.textAlign='center';c.fillStyle='rgba(255,255,255,.14)';rr(c,W-330,66,282,66,33);c.fill();c.fillStyle='#fff';c.font='bold 30px '+F;c.fillText(inr(curRate())+' / L',W-189,109);
-  /* card */
   var CB=TY+n*RH+100+40;c.save();c.shadowColor='rgba(11,37,69,.18)';c.shadowBlur=30;c.shadowOffsetY=8;c.fillStyle='#fff';rr(c,36,210,W-72,CB-210,16);c.fill();c.restore();
-  /* tab */
   c.beginPath();c.arc(IN+24,282,24,0,7);c.fillStyle=BL;c.fill();c.fillStyle='#fff';c.textAlign='center';c.font='bold 24px '+F;c.fillText(String(a.length),IN+24,291);
   c.textAlign='left';c.fillStyle='#14233B';c.font='bold 40px '+F;c.fillText('Entries',IN+64,296);var tw=c.measureText('Entries').width;
   c.fillStyle=BL;c.fillRect(IN,330,64+tw+16,5);c.fillStyle='#E6EAF0';c.fillRect(IN+64+tw+16,332,RX-(IN+64+tw+16),2);
   c.textAlign='right';c.fillStyle='#9AA5B5';c.font='28px '+F;c.fillText('Total litres  '+L.toFixed(2)+' L',RX,294);
-  /* total button */
   c.font='bold 36px '+F;var bt='Total   '+inr(A),bw=c.measureText(bt).width+80;
   c.fillStyle=BL;rr(c,IN,384,bw,92,8);c.fill();c.fillStyle='#fff';c.textAlign='left';c.fillText(bt,IN+40,442);
-  /* type pills */
   var cnt={},tot=0;TYPES.forEach(function(t){cnt[t]=0});state.entries.filter(inP).forEach(function(e){cnt[e.type]++;tot++});
   var segs=[['All',tot]].concat(TYPES.filter(function(t){return cnt[t]>0}).map(function(t){return[t,cnt[t]]})),fs=28,pw;
   do{c.font='bold '+fs+'px '+F;pw=0;segs.forEach(function(g){g.w=c.measureText(g[0]).width+c.measureText(String(g[1])).width+110;pw+=g.w});fs-=2}while(pw>RX-IN&&fs>16);
@@ -394,10 +601,8 @@ function reportCanvas(a,sub){
     c.fillStyle=sel?'#A9CDF0':'#D3E6F8';c.fillRect(px,py,w,84);if(i>0){c.fillStyle='#fff';c.fillRect(px,py+10,2,64)}
     c.fillStyle='#14315A';c.font='bold '+(fs+2)+'px '+F;c.textAlign='left';c.fillText(g[0],px+30,py+54);var gw=c.measureText(g[0]).width;
     var bwid=c.measureText(String(g[1])).width+30;c.fillStyle='#fff';rr(c,px+30+gw+16,py+22,bwid,40,20);c.fill();c.fillStyle='#14315A';c.textAlign='center';c.fillText(String(g[1]),px+30+gw+16+bwid/2,py+52);px+=w});c.restore();
-  /* link-style summary */
   c.textAlign='right';c.fillStyle=BL;c.font='30px '+F;var st=a.length+' entries  ·  Avg '+inr(L?A/L:0)+' / L',sw=c.measureText(st).width;
   c.fillText(st,RX,648);c.fillRect(RX-sw,655,sw,2);c.fillStyle='#8CC4F8';c.fillRect(RX-sw-46,624,26,34);c.fillStyle='#fff';c.fillRect(RX-sw-40,632,14,3);
-  /* table header */
   c.fillStyle='#8A93A0';c.font='22px '+F;c.textAlign='left';c.fillText('DATE',IN+10,TY-22);c.fillText('TRANSACTION TYPE',IN+222,TY-22);
   c.textAlign='right';c.fillText('AMOUNT (₹)',700,TY-22);c.fillText('RATE (₹/L)',860,TY-22);c.fillText('LITRES',RX-14,TY-22);
   if(!a.length){c.fillStyle='#9AA5B5';c.font='32px '+F;c.textAlign='center';c.fillText('No entries found',W/2,TY+56)}
@@ -431,7 +636,7 @@ function curOdo(){var a=allOdos();return a.length?Math.max.apply(null,a):0}
 function scard(x){var c=CI[x.cat]||CI.Other;return '<div class="e" data-sid="'+x.id+'"><div class="av" style="background:'+c[1]+'">'+c[0]+'</div><div class="m"><b>'+esc(x.cat)+'</b><small>'+dmy(x.date)+' · '+esc(x.garage||x.desc||'No details')+'</small></div><div class="r"><b>'+money(x.amt)+'</b>'+((x.photos||[]).length?'<br><span class="bt">Bill</span>':'')+'</div></div>'}
 function renderBike(){
   var sv=state.services.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id});
-  var svt=0,bills=0,co=curOdo(),od=allOdos(),lo=od.length?Math.min.apply(null,od):0;  /* petrol amounts are never used here; petrol odometer is only used to know the current km */
+  var svt=0,bills=0,co=curOdo(),od=allOdos(),lo=od.length?Math.min.apply(null,od):0;
   sv.forEach(function(x){svt+=x.amt;bills+=(x.photos||[]).length});
   $('bh').textContent='Total service cost';
   $('bA').innerHTML=money(svt);$('bS').textContent=(state.bikeName||'My bike')+(co?' · '+co.toLocaleString('en-IN')+' km':'');
@@ -451,7 +656,6 @@ function renderBike(){
 var _render=render;render=function(){_render();renderBike()};
 $('cf').onclick=function(e){var c=e.target.getAttribute('data-c');if(c){svcCat=c==='All'?'':c;renderBike()}};
 $('slist').onclick=function(e){var c=e.target.closest('.e');if(c)openD(+c.getAttribute('data-sid'))};
-$('add').onclick=function(){view==='bike'?openS():openE()};
 /* add / edit service */
 function sCh(){$('scc').innerHTML=CATS.map(function(c){return '<button data-c="'+c+'" class="'+(c===sCat?'s':'')+'">'+c+'</button>'}).join('')}
 $('scc').onclick=function(e){var c=e.target.getAttribute('data-c');if(c){sCat=c;sCh()}};
@@ -513,11 +717,8 @@ $('fz').onchange=function(){var f=this.files[0];this.value='';if(!f)return;
     return Promise.all(Object.keys(o).filter(function(n){return n.indexOf('photos/')===0}).map(function(n){return bPut(n.slice(7).replace(/\.jpg$/,''),o[n])})).then(function(){state=d;save();render();toast('Backup restored')})
   }).catch(function(){alert('Invalid backup file.')})};
 $('bname').value=state.bikeName||'';
-if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
-  window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
-  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
-}
 show('home');render();
+handleSharedOrQueryPayload();
 </script>
 </body>
 </html>
