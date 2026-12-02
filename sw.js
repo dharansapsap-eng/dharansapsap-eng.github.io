@@ -1,4 +1,4 @@
-const CACHE = 'fuel-tracker-v11';
+const CACHE = 'fuel-tracker-v13';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
