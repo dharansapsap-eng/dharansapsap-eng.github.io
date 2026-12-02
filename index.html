@@ -104,7 +104,7 @@ nav button{min-width:0;flex:1;padding:6px 2px;font-size:10.5px}nav .plus{flex:0 
 .svh .t{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:15px;font-weight:600}
 .ck{width:28px;height:28px;border-radius:50%;background:#3DDC97;color:#0C0C0E;display:flex;align-items:center;justify-content:center;font-weight:800}
 .svb{padding:14px 18px calc(18px + env(safe-area-inset-bottom,0px))}
-#ovRd{align-items:center}.rdc{background:#fff;border-radius:24px;padding:26px 30px;text-align:center;font-weight:600}
+#ovRd{align-items:center}.rdc{background:#fff;border-radius:24px;padding:26px 30px;text-align:center;font-weight:600;max-width:340px}
 .spin{width:34px;height:34px;border:4px solid #E3DCF3;border-top-color:#0C0C0E;border-radius:50%;margin:0 auto 12px;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 #ovV{background:#000;align-items:center;overflow:auto}#ovV img{width:100%;max-height:100%;object-fit:contain}
 </style>
@@ -156,7 +156,8 @@ nav button{min-width:0;flex:1;padding:6px 2px;font-size:10.5px}nav .plus{flex:0 
     <div class="card"><div class="lab">Shared receipts</div>
       <label style="margin-top:0">Type to use when the receipt does not say</label>
       <select id="stype"><option>G-Pay</option><option>PhonePe</option><option>UPI</option></select>
-      <div class="hint">Share a payment receipt to Fuel Tracker from your payment app (or tap 📸 Upload Receipt on Home). Amount, date, and app type (G-Pay / PhonePe) are detected and saved with the current rate.</div></div>
+      <button class="b" id="shareAppBtn" type="button">↗ Share Receipt / App</button>
+      <div class="hint">Share a payment receipt to Fuel Tracker from G-Pay, PhonePe, or Gallery (or tap 📸 Upload Receipt). Detected amount, rate, and litres fill automatically.</div></div>
     <div class="card"><div class="lab">Bike</div><input id="bname" placeholder="Bike name, e.g. Pulsar 150"></div>
     <div class="card"><div class="lab">Backup</div>
       <button class="b g" id="bzip" style="margin-top:0">Export Backup File (.zip with bills)</button>
@@ -245,17 +246,17 @@ nav button{min-width:0;flex:1;padding:6px 2px;font-size:10.5px}nav .plus{flex:0 
 <div class="ov" id="ovSv"><div class="sheet">
   <div class="svh"><svg width="130" height="130" viewBox="0 0 120 120" style="position:absolute;right:-30px;top:-34px" fill="none" stroke="#3A3A3E" stroke-width="1.5" aria-hidden="true"><circle cx="64" cy="56" r="50"/><circle cx="30" cy="30" r="22"/></svg>
     <div style="font-size:12px;color:#A8A8B0;position:relative">Fuel Tracker</div>
-    <div class="t" style="position:relative"><span class="ck">✓</span>Entry saved</div>
+    <div class="t" style="position:relative"><span class="ck">✓</span>Entry filled</div>
     <div class="amt" id="svA" style="position:relative;margin-top:6px"></div></div>
-  <div class="svb"><div id="svR"></div><div class="hint">Read from the shared receipt. Wrong? Tap Edit or Undo.</div>
-    <button class="b g" id="svDone">Done</button>
-    <div class="two"><button class="b" id="svEdit">Edit</button><button class="b d" id="svUndo">Undo</button></div></div>
+  <div class="svb"><div id="svR"></div><div class="hint">Auto-filled from receipt. Edit any field or save directly.</div>
+    <button class="b g" id="svConfirmSave">Save Entry Now</button>
+    <div class="two"><button class="b" id="svEdit">Edit in Form</button><button class="b d" id="svUndo">Discard</button></div></div>
 </div></div>
 
 <div class="ov" id="ovCf"><div class="sheet"><div class="svb">
-  <h2 id="cfh">Please confirm the amount</h2><div class="hint" id="cfm"></div>
+  <h2 id="cfh">Confirm detected amount</h2><div class="hint" id="cfm"></div>
   <div id="cfb"></div>
-  <button class="b" id="cfT">Type the amount myself</button>
+  <button class="b" id="cfT">Enter amount in form</button>
   <button class="b" id="cfX">Cancel</button></div>
 </div></div>
 
@@ -559,17 +560,45 @@ $('fz').onchange=function(){var f=this.files[0];this.value='';if(!f)return;
 $('bname').value=state.bikeName||'';
 
 state.shareType=state.shareType||'G-Pay';
-function loadScript(src){return new Promise(function(res,rej){if(window.Tesseract)return res();var e=document.createElement('script');e.src=src;e.onload=res;e.onerror=rej;document.head.appendChild(e)})}
 var _tw=null,_prog=null;
-function getTW(){if(_tw)return _tw;_tw=loadScript('tess/tesseract.min.js').then(function(){return Tesseract.createWorker('eng',1,{workerPath:'tess/worker.min.js',corePath:'tess/',langPath:'tess/lang',workerBlobURL:false,cacheMethod:'none',gzip:true,logger:function(m){if(_prog&&m&&typeof m.progress==='number')_prog(m)}})}).catch(function(e){_tw=null;throw e});return _tw}
+function getTW(){
+  if(_tw)return _tw;
+  _tw=(async function(){
+    if(!window.Tesseract){
+      var urls=[
+        'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+        'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+      ];
+      var loaded=false;
+      for(var i=0;i<urls.length;i++){
+        try{
+          await new Promise(function(res,rej){
+            var s=document.createElement('script');
+            s.src=urls[i];
+            s.onload=function(){res()};
+            s.onerror=function(){rej()};
+            document.head.appendChild(s);
+          });
+          if(window.Tesseract){loaded=true;break;}
+        }catch(e){}
+      }
+      if(!loaded)throw new Error('OCR engine unavailable');
+    }
+    var worker=await Tesseract.createWorker('eng',1,{
+      logger:function(m){if(_prog&&m&&typeof m.progress==='number')_prog(m)}
+    });
+    return worker;
+  })().catch(function(e){_tw=null;throw e});
+  return _tw;
+}
 
 function prepReceiptCanvas(blob){
   return new Promise(function(res,rej){
     var im=new Image(),u=URL.createObjectURL(blob);
     im.onload=function(){
       var w=im.width,h=im.height;
-      var cropH=Math.round(h*0.65);
-      var k=Math.min(2,1400/Math.max(w,1));
+      var cropH=Math.round(h*0.75);
+      var k=Math.min(2,1600/Math.max(w,1));
       var cw=Math.round(w*k),ch=Math.round(cropH*k);
       var c=document.createElement('canvas');c.width=cw;c.height=ch;
       var x=c.getContext('2d');
@@ -578,7 +607,7 @@ function prepReceiptCanvas(blob){
       var d=x.getImageData(0,0,cw,ch),p=d.data;
       for(var i=0;i<p.length;i+=4){
         var lum=0.299*p[i]+0.587*p[i+1]+0.114*p[i+2];
-        var v=Math.min(255,Math.max(0,(lum-128)*1.25+128));
+        var v=Math.min(255,Math.max(0,(lum-128)*1.35+128));
         p[i]=p[i+1]=p[i+2]=v;
       }
       x.putImageData(d,0,0);
@@ -599,17 +628,25 @@ function detType(t){
   return state.shareType||'G-Pay';
 }
 
+function isDateLikeNumber(val,rawStr,ctxLower){
+  var n=Number(val);
+  if(n>=2020 && n<=2035 && !/\.\d{1,2}$/.test(String(rawStr)))return true;
+  if(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|am|pm|2024|2025|2026|2027)\b/i.test(ctxLower))return true;
+  return false;
+}
+
 function extractAmountFromOcr(text,words){
   var txt=String(text||'');
   var candidates=[];
   var curRe=/(?:₹|rs\.?|inr)\s*[:\-]?\s*(\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?|\d{1,6}(?:\.\d{1,2})?)/gi;
   var m;
   while((m=curRe.exec(txt))!==null){
-    var val=parseFloat(m[1].replace(/,/g,''));
+    var rawNum=m[1].replace(/,/g,'');
+    var val=parseFloat(rawNum);
     if(val>=1 && val<=100000){
-      var ctx=txt.slice(Math.max(0,m.index-15),Math.min(txt.length,m.index+m[0].length+15)).toLowerCase();
-      if(val===2026 && /(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|\d{1,2}\s+(nov|dec|oct)|2026\s*,)/.test(ctx))continue;
-      candidates.push({amt:val,score:100+(val<2000?10:0),source:'currency'});
+      var ctx=txt.slice(Math.max(0,m.index-18),Math.min(txt.length,m.index+m[0].length+18)).toLowerCase();
+      if(isDateLikeNumber(val,rawNum,ctx))continue;
+      candidates.push({amt:val,score:120+(val<2500?15:0),source:'currency'});
     }
   }
   if(Array.isArray(words)&&words.length){
@@ -626,17 +663,18 @@ function extractAmountFromOcr(text,words){
       var val=parseFloat(cleaned);
       if(!(val>=1 && val<=100000))return;
       var h=(w.bbox&&w.bbox.y1&&w.bbox.y0)?(w.bbox.y1-w.bbox.y0):0;
-      var hasDec=/\.\d{1,2}$/.test(cleaned)?20:0;
-      var heightScore=maxH>0?(h/maxH)*50:0;
-      var yearPen=(val===2026 && !hasDec)?-40:0;
+      var hasDec=/\.\d{1,2}$/.test(cleaned)?25:0;
+      var heightScore=maxH>0?(h/maxH)*55:0;
+      var yearPen=isDateLikeNumber(val,cleaned,'')?-80:0;
       candidates.push({amt:val,score:heightScore+hasDec+yearPen,source:'word'});
     });
   }
   var decRe=/\b(\d{1,5}\.\d{1,2})\b/g;
   while((m=decRe.exec(txt))!==null){
     var dval=parseFloat(m[1]);
-    if(dval>=1 && dval<=100000){
-      candidates.push({amt:dval,score:35,source:'decimal'});
+    var dctx=txt.slice(Math.max(0,m.index-14),Math.min(txt.length,m.index+m[0].length+14)).toLowerCase();
+    if(dval>=1 && dval<=100000 && !isDateLikeNumber(dval,m[1],dctx)){
+      candidates.push({amt:dval,score:45,source:'decimal'});
     }
   }
   if(!candidates.length)return null;
@@ -646,7 +684,7 @@ function extractAmountFromOcr(text,words){
   candidates.forEach(function(c){
     if(Math.abs(c.amt-best.amt)>0.001 && alts.indexOf(c.amt)===-1 && alts.length<2)alts.push(c.amt);
   });
-  return {amt:best.amt,ok:best.score>=70,alts:alts};
+  return {amt:best.amt,ok:best.score>=75,alts:alts};
 }
 
 function fromText(t){
@@ -689,25 +727,66 @@ async function readReceipt(blob,fileName){
 }
 
 function limitAmt(){var m=0;state.entries.forEach(function(r){if(r.amt>m)m=r.amt});return Math.max(3000,m*3)}
-function isDup(a,t){var n=Date.now();return state.entries.some(function(r){return r.type===t&&Math.abs(r.amt-a)<.001&&r.id>n-120000})}
-function saveShared(a,t){var rate=curRate(),e={id:Date.now(),date:today(),type:t,amt:r2(a),rate:rate,ltr:r2(a/rate),src:'receipt'};
-  state.entries.push(e);save();per.all=false;per.y=+e.date.slice(0,4);per.m=+e.date.slice(5,7)-1;per.t='';render();showSaved(e)}
-var svE=null;
-function showSaved(e){svE=e;closeAll();$('svA').innerHTML=money(e.amt);
-  $('svR').innerHTML=dr('Type',e.type)+dr('Date',dmy(e.date))+dr('Rate',inr(e.rate)+' / L')+dr('Litres','<b>'+e.ltr.toFixed(2)+' L</b>');$('ovSv').classList.add('on')}
-$('svDone').onclick=function(){closeAll();show('list');render()};
-$('svEdit').onclick=function(){var e=svE;closeAll();if(e){show('list');openE(e)}};
-$('svUndo').onclick=function(){if(!svE)return;var id=svE.id;state.entries=state.entries.filter(function(r){return r.id!==id});svE=null;save();closeAll();render();toast('Entry removed')};
-function showConfirm(c,t,title,msg,again){closeAll();$('cfh').textContent=title;$('cfm').textContent=msg;
-  $('cfb').innerHTML=c.map(function(a){return '<button type="button" class="b g" data-a="'+a+'">'+(again?'Save '+inr(a)+' again':inr(a))+'</button>'}).join('');
-  $('cfb').onclick=function(e){var b=e.target.closest('[data-a]');var a=b&&b.getAttribute('data-a');if(a)saveShared(+a,t)};
-  $('cfT').onclick=function(){closeAll();openE();fType=t;chips();if(c[0]){$('amt').value=c[0];calc()}};$('cfX').onclick=closeAll;$('ovCf').classList.add('on')}
-function decide(res){var t=(res&&res.type)||state.shareType;
-  if(!res||!(res.amt>0)){show('home');openE();fType=t;chips();$('calc').textContent='Could not read the amount from the receipt. Please type it.';return}
+var pendingAutoEntry=null;
+function fillEntryFormWithReceipt(amtVal,typeVal){
+  var rate=curRate(),cleanAmt=r2(amtVal),ltrVal=r2(cleanAmt/rate);
+  openE(null,typeVal||state.shareType||'G-Pay');
+  fType=typeVal||state.shareType||'G-Pay';
+  chips();
+  $('amt').value=cleanAmt.toFixed(2);
+  $('rt').value=rate.toFixed(2);
+  $('ltr').value=ltrVal.toFixed(2);
+  calc();
+}
+function openAutoEntryPreview(amtVal,typeVal){
+  var rate=curRate(),cleanAmt=r2(amtVal),ltrVal=r2(cleanAmt/rate),dt=today();
+  pendingAutoEntry={date:dt,type:typeVal||state.shareType||'G-Pay',amt:cleanAmt,rate:rate,ltr:ltrVal};
+  closeAll();
+  $('svA').innerHTML=money(cleanAmt);
+  $('svR').innerHTML=dr('Type',pendingAutoEntry.type)+dr('Date',dmy(dt))+dr('Rate',inr(rate)+' / L')+dr('Litres','<b>'+ltrVal.toFixed(2)+' L</b>');
+  $('ovSv').classList.add('on');
+}
+$('svConfirmSave').onclick=function(){
+  if(!pendingAutoEntry)return;
+  var n={id:Date.now(),date:pendingAutoEntry.date,type:pendingAutoEntry.type,amt:pendingAutoEntry.amt,rate:pendingAutoEntry.rate,ltr:pendingAutoEntry.ltr,src:'receipt'};
+  state.entries.push(n);
+  save();
+  per.all=false;per.y=+n.date.slice(0,4);per.m=+n.date.slice(5,7)-1;per.t='';
+  pendingAutoEntry=null;
+  closeAll();
+  show('list');
+  render();
+  toast('Entry saved');
+};
+$('svEdit').onclick=function(){
+  var p=pendingAutoEntry;
+  pendingAutoEntry=null;
+  closeAll();
+  if(p){fillEntryFormWithReceipt(p.amt,p.type)}else{openE()}
+};
+$('svUndo').onclick=function(){
+  pendingAutoEntry=null;
+  closeAll();
+  toast('Discarded');
+};
+
+function showConfirm(c,t,title,msg){
+  closeAll();$('cfh').textContent=title;$('cfm').textContent=msg;
+  $('cfb').innerHTML=c.map(function(a){return '<button type="button" class="b g" data-a="'+a+'">Fill '+inr(a)+'</button>'}).join('');
+  $('cfb').onclick=function(e){var b=e.target.closest('[data-a]');var a=b&&b.getAttribute('data-a');if(a){closeAll();fillEntryFormWithReceipt(+a,t)}};
+  $('cfT').onclick=function(){closeAll();fillEntryFormWithReceipt(c[0]||'',t)};
+  $('cfX').onclick=closeAll;$('ovCf').classList.add('on');
+}
+
+function decide(res){
+  var t=(res&&res.type)||state.shareType||'G-Pay';
+  if(!res||!(res.amt>0)){show('home');fillEntryFormWithReceipt('',t);$('calc').textContent='Type amount to auto-calculate litres.';return}
   var a=res.amt;
-  if(res.ok&&a<=limitAmt()){if(isDup(a,t))return showConfirm([a],t,'Already saved?','You saved '+inr(a)+' ('+t+') less than 2 minutes ago.',true);return saveShared(a,t)}
+  if(res.ok&&a<=limitAmt()){openAutoEntryPreview(a,t);return}
   var c=[a];if(Array.isArray(res.alts))res.alts.forEach(function(x){if(c.indexOf(x)===-1)c.push(x)});else if(res.alt&&Math.abs(res.alt-a)>.001)c.push(res.alt);
-  showConfirm(c,t,'Please confirm the amount',res.ok?'This is larger than your usual fill-up.':'Tap the correct amount to save:')}
+  showConfirm(c,t,'Confirm detected amount','Tap the amount below to fill the entry:');
+}
+
 async function handleShared(){
   try{history.replaceState(null,'',location.pathname)}catch(e){}
   if(!window.caches)return;
@@ -727,19 +806,13 @@ async function processUploadedReceipt(f){
   _prog=null;$('ovRd').classList.remove('on');
   if(res&&res.amt>0){
     if(res.ok&&res.amt<=limitAmt()){
-      if(isDup(res.amt,res.type||state.shareType)){
-        showConfirm([res.amt],res.type||state.shareType,'Already saved?','You saved '+inr(res.amt)+' ('+(res.type||state.shareType)+') less than 2 minutes ago.',true);
-      }else{
-        saveShared(res.amt,res.type||state.shareType);
-      }
+      openAutoEntryPreview(res.amt,res.type||state.shareType||'G-Pay');
     }else{
       var c=[res.amt];if(Array.isArray(res.alts))res.alts.forEach(function(x){if(c.indexOf(x)===-1)c.push(x)});else if(res.alt&&Math.abs(res.alt-res.amt)>.001)c.push(res.alt);
-      showConfirm(c,res.type||state.shareType,'Confirm receipt amount','Tap the amount below to save:');
+      showConfirm(c,res.type||state.shareType||'G-Pay','Confirm detected amount','Tap an amount to auto-fill:');
     }
   }else{
-    openE();
-    fType=(res&&res.type)||state.shareType||'G-Pay';
-    chips();
+    fillEntryFormWithReceipt('',(res&&res.type)||state.shareType||'G-Pay');
     $('calc').textContent='Receipt uploaded ('+(f.name||'image')+'). Type amount to auto-calculate litres.';
     $('amt').focus();
   }
@@ -747,6 +820,16 @@ async function processUploadedReceipt(f){
 
 $('pickReceiptHome').onclick=function(){$('frHome').click()};
 $('frHome').onchange=function(){var f=this.files[0];this.value='';processUploadedReceipt(f)};
+
+$('shareAppBtn').onclick=async function(){
+  var shareUrl=location.origin+location.pathname;
+  if(navigator.share){
+    try{await navigator.share({title:'Fuel Tracker',text:'Fuel Tracker — Log & share fuel receipts',url:shareUrl});return}
+    catch(e){if(e&&e.name==='AbortError')return}
+  }
+  try{if(navigator.clipboard)await navigator.clipboard.writeText(shareUrl)}catch(e){}
+  toast('App link copied: '+shareUrl);
+};
 
 var _openE=openE;openE=function(r,presetType){_openE(r,presetType);$('frb').style.display=r?'none':'block'};
 $('frb').onclick=function(){$('fr').click()};
