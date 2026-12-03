@@ -1,1 +1,16 @@
 
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.sapsap_eng.twa",
+      "sha256_cert_fingerprints": [
+        "B8:6C:9D:C8:00:13:BB:7C:12:48:05:B1:AF:19:82:19:0A:F8:9B:61:1B:E1:44:2E:14:33:5D:4B:B7:DB:A6:09"
+      ]
+    }
+  }
+]
+
