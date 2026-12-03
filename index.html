@@ -240,7 +240,6 @@ input[readonly]{background:#E9EBF8}
 
 <div class="ov" id="ovE"><div class="sheet">
   <h2 id="eh">Add Fuel Entry</h2>
-  <button class="b" id="frb" type="button" style="margin-top:8px">Fill from receipt screenshot</button><input type="file" id="fr" accept="image/*" hidden>
   <label>Date</label><input type="date" id="date">
   <label>Transaction Type</label><div class="ch" id="tc"></div>
   <label>Amount (₹)</label><input type="number" id="amt" inputmode="decimal" step="0.01" placeholder="500">
@@ -684,12 +683,6 @@ async function handleShared(){
   if(!res&&fr){var blob=await fr.blob();$('rdt').textContent='Reading receipt…';$('ovRd').classList.add('on');_prog=function(m){$('rdt').textContent='Reading receipt… '+Math.round(m.progress*100)+'%'};
     try{res=await readReceipt(blob)}catch(e){res=null}_prog=null;$('ovRd').classList.remove('on')}
   decide(res)}
-/* manual: fill the add form from a receipt screenshot */
-var _openE=openE;openE=function(r){_openE(r);$('frb').style.display=r?'none':'block'};
-$('frb').onclick=function(){$('fr').click()};
-$('fr').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;$('calc').textContent='Reading receipt…';
-  try{var r=await readReceipt(f);if(r.amt>0){$('amt').value=r.amt;fType=r.type||fType;chips();calc();if(!r.ok)$('calc').textContent+='  ·  Please double-check the amount'}else $('calc').textContent='Could not read the amount. Please type it.'}
-  catch(e){$('calc').textContent='Receipt reader is not available here. Please type the amount.'}};
 $('stype').value=state.shareType||'G-Pay';$('stype').onchange=function(){state.shareType=this.value;save()};
 show('home');render();
 if(/[?&]shared=1/.test(location.search))handleShared();

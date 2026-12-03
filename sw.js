@@ -26,7 +26,6 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Handle Android Web Share Target POST request
   if (event.request.method === 'POST' && url.searchParams.get('shared') === '1') {
     event.respondWith((async () => {
       try {
@@ -48,7 +47,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Standard offline-first fetch for GET requests
   if (event.request.method === 'GET') {
     event.respondWith(
       caches.match(event.request).then((cached) => {
