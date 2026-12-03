@@ -1,60 +1,65 @@
-const CACHE = 'fuel-tracker-v9-share';
-const ASSETS = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'fuel-tracker-v10-cache';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png'
+];
 
-self.addEventListener('install', (e) => {
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
   self.skipWaiting();
-  e.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(ASSETS)).catch(() => {})
-  );
 });
 
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE && k !== 'share').map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== 'share').map((k) => caches.delete(k)))
+    )
   );
+  self.clients.claim();
 });
 
-self.addEventListener('fetch', (e) => {
-  const url = new URL(e.request.url);
-  if (url.origin !== location.origin) return;
+self.addEventListener('fetch', (event) => {
+  const url = new URL(event.request.url);
 
-  if (e.request.method === 'POST' && url.searchParams.get('shared') === '1') {
-    e.respondWith((async () => {
+  // Handle Android Web Share Target POST request
+  if (event.request.method === 'POST' && url.searchParams.get('shared') === '1') {
+    event.respondWith((async () => {
       try {
-        const fd = await e.request.formData();
-        const c = await caches.open('share');
-        const file = fd.get('receipt');
-        const text = [fd.get('title'), fd.get('text'), fd.get('url')].filter(Boolean).join(' ');
-        if (file && file.size > 0) {
-          await c.put('file', new Response(file, { headers: { 'Content-Type': file.type || 'image/png' } }));
+        const formData = await event.request.formData();
+        const cache = await caches.open('share');
+        const file = formData.get('file');
+        const text = [formData.get('title'), formData.get('text'), formData.get('url')]
+          .filter(Boolean)
+          .join(' ');
+        if (file) {
+          await cache.put('file', new Response(file, { headers: { 'Content-Type': file.type || 'image/png' } }));
         }
         if (text) {
-          await c.put('text', new Response(text, { headers: { 'Content-Type': 'text/plain' } }));
+          await cache.put('text', new Response(text, { headers: { 'Content-Type': 'text/plain' } }));
         }
-      } catch (err) {}
+      } catch (e) {}
       return Response.redirect('./index.html?shared=1', 303);
     })());
     return;
   }
 
-  if (e.request.method !== 'GET') return;
-
-  if (e.request.mode === 'navigate' || url.pathname.endsWith('index.html') || url.pathname === '/') {
-    e.respondWith(
-      fetch(e.request, { cache: 'no-store' })
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
+  // Standard offline-first fetch for GET requests
+  if (event.request.method === 'GET') {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        return cached || fetch(event.request).then((resp) => {
+          if (resp && resp.status === 200 && resp.type === 'basic') {
+            const copy = resp.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          }
+          return resp;
+        }).catch(() => cached);
+      })
     );
-    return;
   }
-
-  e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
-  );
 });
