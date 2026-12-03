@@ -3,17 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
 <meta name="theme-color" content="#1B1946">
 <title>Fuel Tracker</title>
-<link rel="manifest" href="manifest.json?v=12">
-<link rel="icon" type="image/png" href="icon-192.png?v=12">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#1B1946;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 
+/* Loading Screen */
 #spl{position:fixed;inset:0;z-index:100;background:#1B1946;overflow:hidden;color:#fff}
 #spl .dc{position:absolute;right:-90px;top:-60px;width:340px;height:340px}
 #spl .sc{position:absolute;left:0;right:0;top:27%;z-index:3;text-align:center}
@@ -25,32 +23,46 @@ html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#
 #spl .t2{font-size:13px;color:#9A9CD0;margin-top:3px}
 #spl .sb{width:130px;height:7px;border-radius:4px;background:#14123A;border:1px solid #3B3A8E;margin:18px auto 0;overflow:hidden}
 #spl .sb i{display:block;height:100%;width:0;border-radius:4px;background:#5B7CFF}
-#spl .nm{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;font-size:12.5px;font-weight:800;letter-spacing:1px;text-align:center;background:linear-gradient(135deg,#190B2E 0%,#461975 35%,#240D42 55%,#6B2FA8 78%,#1D0B36 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.55))}
+#spl .cr{position:fixed;left:0;right:0;bottom:14px;z-index:5;font-size:12.5px;font-weight:500;letter-spacing:.4px;color:#525582;text-align:center}
 #spl .lw{position:absolute;left:0;right:0;bottom:0;height:34px;background:#CDD0EF;z-index:2}
 #spl .lw svg{position:absolute;left:0;top:-25px;width:100%;height:26px}
 @media (prefers-reduced-motion:no-preference){
  #spl .cn{animation:spp .8s ease-out .1s forwards}
  #spl .rg{animation:spr 2s ease-out .5s infinite}#spl .rg.b{animation-delay:1.3s}
- #spl .sb i{animation:spf 5s linear 0s forwards}
- #spl .lw{animation:spw 5s ease-in-out forwards}
+ #spl .sb i{animation:spf 2.2s linear .1s forwards}
+ #spl .lw{animation:spw 2.4s ease-in-out forwards}
 }
 @media (prefers-reduced-motion:reduce){#spl .cn{transform:none}#spl .sb i{width:100%}#spl .lw{height:34%}}
 @keyframes spp{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
 @keyframes spr{0%{transform:scale(.95);opacity:.7}100%{transform:scale(1.8);opacity:0}}
-@keyframes spf{0%{width:0%}100%{width:100%}}
+@keyframes spf{to{width:100%}}
 @keyframes spw{to{height:36%}}
 </style>
 </head>
 <body>
-<div id="spl"><svg class="dc" viewBox="0 0 340 340" fill="none" stroke="#2F2E70" stroke-width="2.5" aria-hidden="true"><circle cx="200" cy="140" r="130"/><circle cx="110" cy="80" r="52"/><circle cx="270" cy="280" r="80"/></svg>
-  <div class="sc"><div class="cw"><div class="rg"></div><div class="rg b"></div><div class="cn"><div class="ci"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFD93D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="9" height="17" rx="2"/><path d="M14 8h2.5a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 7h3"/></svg></div></div></div>
-    <div class="t1">Fuel Tracker</div><div class="t2">Petrol and bike expenses</div><div class="sb"><i></i></div></div>
-  <div class="nm">CREATED BY DURAI</div>
-  <div class="lw"><svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26V14C60 -4 130 30 200 8V26Z" fill="#CDD0EF"/><path d="M0 14C60 -4 130 30 200 8" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div></div>
+<div id="spl">
+  <svg class="dc" viewBox="0 0 340 340" fill="none" stroke="#2F2E70" stroke-width="2.5" aria-hidden="true"><circle cx="200" cy="140" r="130"/><circle cx="110" cy="80" r="52"/><circle cx="270" cy="280" r="80"/></svg>
+  <div class="sc">
+    <div class="cw">
+      <div class="rg"></div>
+      <div class="rg b"></div>
+      <div class="cn">
+        <div class="ci">
+          <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFD93D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="9" height="17" rx="2"/><path d="M14 8h2.5a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 7h3"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="t1">Fuel Tracker</div>
+    <div class="t2">Petrol and bike expenses</div>
+    <div class="sb"><i></i></div>
+  </div>
+  <div class="cr">Created by Durai</div>
+  <div class="lw"><svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26V14C60 -4 130 30 200 8V26Z" fill="#CDD0EF"/><path d="M0 14C60 -4 130 30 200 8" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div>
+</div>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
-    navigator.serviceWorker.register('./sw.js?v=12').catch(function(){});
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
   });
 }
 </script>
