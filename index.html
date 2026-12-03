@@ -11,71 +11,39 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#1B1946;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 
-/* Loading Screen (5s duration) */
 #spl{position:fixed;inset:0;z-index:100;background:#1B1946;overflow:hidden;color:#fff}
-#spl .dc{position:absolute;right:-90px;top:-60px;width:360px;height:360px;z-index:1}
+#spl .dc{position:absolute;right:-90px;top:-60px;width:340px;height:340px}
 #spl .sc{position:absolute;left:0;right:0;top:27%;z-index:3;text-align:center}
-#spl .cw{position:relative;width:116px;height:116px;margin:0 auto}
+#spl .cw{position:relative;width:110px;height:110px;margin:0 auto}
 #spl .rg{position:absolute;inset:0;border-radius:50%;border:2px solid #5B5AA8;opacity:0}
 #spl .cn{position:absolute;inset:0;border-radius:50%;background:#2D2B6E;border:3px solid #6F6EC4;border-bottom:7px solid #14123A;display:flex;align-items:center;justify-content:center;transform:scale(.6)}
-#spl .ci{width:78px;height:78px;border-radius:50%;background:#3B3A8E;border:2px solid #7C7BD0;border-bottom:4px solid #1B1946;display:flex;align-items:center;justify-content:center}
-#spl .t1{font-size:28px;font-weight:800;color:#FFD93D;margin-top:22px;letter-spacing:-0.3px}
-#spl .t2{font-size:13.5px;font-weight:500;color:#9A9CD0;margin-top:4px}
-#spl .sb{width:146px;height:8px;border-radius:5px;background:#14123A;border:1px solid #3B3A8E;margin:20px auto 0;overflow:hidden}
-#spl .sb i{display:block;height:100%;width:0;border-radius:5px;background:#5B7CFF}
-
-/* Bottom Wave & Footer ("Created by Durai" with line + pump icon) */
-#spl .lw{position:absolute;left:0;right:0;bottom:0;height:31%;background:#DCE0FA;z-index:2}
-#spl .lw svg.wv-top{position:absolute;left:0;top:-28px;width:100%;height:30px}
-#spl .ft{position:fixed;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:5;text-align:center;pointer-events:none}
-#spl .ft-row{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 28px}
-#spl .ft-line{flex:1;max-width:120px;height:1.5px;background:linear-gradient(90deg,rgba(90,94,145,0),rgba(90,94,145,.55))}
-#spl .ft-line.r{background:linear-gradient(270deg,rgba(90,94,145,0),rgba(90,94,145,.55))}
-#spl .cr{margin-top:6px;font-size:13px;font-weight:700;letter-spacing:.2px;color:#232554;text-align:center}
-
+#spl .ci{width:74px;height:74px;border-radius:50%;background:#3B3A8E;border:2px solid #7C7BD0;border-bottom:4px solid #1B1946;display:flex;align-items:center;justify-content:center}
+#spl .t1{font-size:26px;font-weight:800;color:#FFD93D;margin-top:20px}
+#spl .t2{font-size:13px;color:#9A9CD0;margin-top:3px}
+#spl .sb{width:130px;height:7px;border-radius:4px;background:#14123A;border:1px solid #3B3A8E;margin:18px auto 0;overflow:hidden}
+#spl .sb i{display:block;height:100%;width:0;border-radius:4px;background:#5B7CFF}
+#spl .nm{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;font-size:12.5px;font-weight:700;letter-spacing:.9px;text-align:center;background:linear-gradient(135deg,#190B2E 0%,#461975 35%,#240D42 55%,#6B2FA8 78%,#1D0B36 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 0 rgba(255,255,255,.45))}
+#spl .lw{position:absolute;left:0;right:0;bottom:0;height:34px;background:#CDD0EF;z-index:2}
+#spl .lw svg{position:absolute;left:0;top:-25px;width:100%;height:26px}
 @media (prefers-reduced-motion:no-preference){
  #spl .cn{animation:spp .8s ease-out .1s forwards}
- #spl .rg{animation:spr 2.2s ease-out .4s infinite}#spl .rg.b{animation-delay:1.5s}
+ #spl .rg{animation:spr 2s ease-out .5s infinite}#spl .rg.b{animation-delay:1.3s}
  #spl .sb i{animation:spf 5s linear 0s forwards}
+ #spl .lw{animation:spw 5s ease-in-out forwards}
 }
-@media (prefers-reduced-motion:reduce){#spl .cn{transform:none}#spl .sb i{width:100%}}
+@media (prefers-reduced-motion:reduce){#spl .cn{transform:none}#spl .sb i{width:100%}#spl .lw{height:34%}}
 @keyframes spp{0%{transform:scale(.6)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
-@keyframes spr{0%{transform:scale(.95);opacity:.7}100%{transform:scale(1.85);opacity:0}}
+@keyframes spr{0%{transform:scale(.95);opacity:.7}100%{transform:scale(1.8);opacity:0}}
 @keyframes spf{0%{width:0%}100%{width:100%}}
+@keyframes spw{to{height:36%}}
 </style>
 </head>
 <body>
-<div id="spl">
-  <svg class="dc" viewBox="0 0 360 360" fill="none" stroke="#2F2E70" stroke-width="2.5" aria-hidden="true"><circle cx="220" cy="130" r="140"/><circle cx="130" cy="70" r="56"/><circle cx="290" cy="290" r="85"/></svg>
-  <div class="sc">
-    <div class="cw">
-      <div class="rg"></div>
-      <div class="rg b"></div>
-      <div class="cn">
-        <div class="ci">
-          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFD93D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="9" height="17" rx="2"/><path d="M14 8h2.5a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 7h3"/></svg>
-        </div>
-      </div>
-    </div>
-    <div class="t1">Fuel Tracker</div>
-    <div class="t2">Petrol and bike expenses</div>
-    <div class="sb"><i></i></div>
-  </div>
-  <div class="lw">
-    <svg class="wv-top" viewBox="0 0 200 30" preserveAspectRatio="none" aria-hidden="true">
-      <path d="M0 30V15C65 -3 135 32 200 10V30Z" fill="#DCE0FA"/>
-      <path d="M0 15C65 -3 135 32 200 10" fill="none" stroke="#FFFFFF" stroke-width="3.5" vector-effect="non-scaling-stroke"/>
-    </svg>
-  </div>
-  <div class="ft">
-    <div class="ft-row">
-      <span class="ft-line"></span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#232554" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="10" height="18" rx="2"/><path d="M14 8h2.5a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M7 7h4"/></svg>
-      <span class="ft-line r"></span>
-    </div>
-    <div class="cr">Created by Durai</div>
-  </div>
-</div>
+<div id="spl"><svg class="dc" viewBox="0 0 340 340" fill="none" stroke="#2F2E70" stroke-width="2.5" aria-hidden="true"><circle cx="200" cy="140" r="130"/><circle cx="110" cy="80" r="52"/><circle cx="270" cy="280" r="80"/></svg>
+  <div class="sc"><div class="cw"><div class="rg"></div><div class="rg b"></div><div class="cn"><div class="ci"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFD93D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="9" height="17" rx="2"/><path d="M14 8h2.5a2 2 0 0 1 2 2v6a1.5 1.5 0 0 0 3 0V8l-3-3M8 7h3"/></svg></div></div></div>
+    <div class="t1">Fuel Tracker</div><div class="t2">Petrol and bike expenses</div><div class="sb"><i></i></div></div>
+  <div class="nm">CREATED BY DURAI</div>
+  <div class="lw"><svg viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 26V14C60 -4 130 30 200 8V26Z" fill="#CDD0EF"/><path d="M0 14C60 -4 130 30 200 8" fill="none" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/></svg></div></div>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
